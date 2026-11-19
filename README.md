@@ -9,8 +9,8 @@ We compare **K-Nearest Neighbors** and **Decision Trees** for classifying physic
 
 ## Project status
 
-| # | Milestone | Due | Status |
-|---|-----------|-----|--------|
+| # | Milestone | Due |
+|---|-----------|-----|
 | 1 | Dataset research & acquisition | Nov 13 |
 | 2 | Data preprocessing | Nov 20 |
 | 3 | KNN implementation | Nov 23 |
