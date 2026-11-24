@@ -1,0 +1,30 @@
+KNN results (k = 5, Euclidean distance, majority vote)
+Train samples: 5050 | Test samples: 2491 | Prediction time: 0.48s
+
+Accuracy:          0.9422
+Macro precision:   0.9446
+Macro recall:      0.9347
+Macro F1:          0.9390
+
+Activity             Precision    Recall        F1   Support
+lying                    0.992     0.972     0.982       248
+sitting                  0.853     0.958     0.903       237
+standing                 0.883     0.898     0.890       244
+walking                  0.961     0.961     0.961       307
+running                  0.983     0.937     0.959       126
+cycling                  0.981     0.967     0.974       212
+nordic_walking           0.971     0.983     0.977       242
+ascending_stairs         0.906     0.912     0.909       148
+descending_stairs        0.933     0.841     0.884       132
+vacuum_cleaning          0.953     0.893     0.922       225
+ironing                  0.952     0.974     0.963       307
+rope_jumping             0.967     0.921     0.943        63
+
+Most common mistakes (true -> predicted: count):
+  standing -> sitting: 22
+  vacuum_cleaning -> ironing: 7
+  vacuum_cleaning -> sitting: 6
+  descending_stairs -> ascending_stairs: 6
+  ironing -> standing: 6
+
+Sanity check - scikit-learn KNN accuracy: 0.9402 (agrees with ours on 99.2% of test samples)
