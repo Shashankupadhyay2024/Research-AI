@@ -1,5 +1,5 @@
 KNN results (k = 5, Euclidean distance, majority vote)
-Train samples: 5050 | Test samples: 2491 | Prediction time: 0.48s
+Train samples: 5050 | Test samples: 2491 | Prediction time: 0.52s
 
 Accuracy:          0.9422
 Macro precision:   0.9446
@@ -23,8 +23,6 @@ rope_jumping             0.967     0.921     0.943        63
 Most common mistakes (true -> predicted: count):
   standing -> sitting: 22
   vacuum_cleaning -> ironing: 7
-  vacuum_cleaning -> sitting: 6
-  descending_stairs -> ascending_stairs: 6
   ironing -> standing: 6
-
-Sanity check - scikit-learn KNN accuracy: 0.9402 (agrees with ours on 99.2% of test samples)
+  descending_stairs -> ascending_stairs: 6
+  vacuum_cleaning -> sitting: 6
