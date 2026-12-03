@@ -3,18 +3,21 @@ Milestone 4: Decision Tree Implementation - B351/Q351 Final Project
 
 """
 import argparse
+import os
 import time
 
 import numpy as np
 import pandas as pd
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 p = argparse.ArgumentParser()
-p.add_argument("--data", default="pamap2_prepped.npz")
+p.add_argument("--data", default=os.path.join(HERE, "..", "PAMAP2 Data", "pamap2_prepped.npz"))
 p.add_argument("--max_depth", type=int, default=10, help="maximum depth of the tree")
 p.add_argument("--min_samples_split", type=int, default=5, help="minimum samples required to split a node")
 args = p.parse_args()
 
-# ================= 1. LOAD THE PREPPED DATA =================
+# LOAD THE PREPPED DATA
 d = np.load(args.data, allow_pickle=True)
 X_train, X_test = d["X_train"], d["X_test"]
 y_train, y_test = d["y_train"], d["y_test"]
@@ -22,7 +25,7 @@ activity_names = d["activity_names"]
 n_classes = len(activity_names)
 print(f"Train: {X_train.shape} | Test: {X_test.shape} | Classes: {n_classes} | Max Depth = {args.max_depth} | Min Samples Split = {args.min_samples_split}")
 
-# ================= 2. THE DECISION TREE CLASSIFIER =================
+# THE DECISION TREE CLASSIFIER
 class DecisionTree:
     """
     Asking a series of questions to split the data until it reaches a leaf node.
@@ -41,9 +44,10 @@ class DecisionTree:
 
     def fit(self, X, y, n_classes):
         self.n_classes = n_classes
-        self.tree = self._grow_tree(X, y, depth=0)
+        self.tree = self.grow(X, y, depth=0)
         return self
 
+    @staticmethod
     def entropy(p):
         #p: probabilities of each class
         return -np.where(p >0, p * np.log2(np.where(p>0, p, 1)), 0).sum(axis = 1)
@@ -62,11 +66,11 @@ class DecisionTree:
         for feature in range(n_features):
             order = np.argsort(X[:, feature]) # sort indices by feature values
             xs = X[order, feature] # sorted feature values
-            left = np.cumsum(onehot[order], axis=0) # count of one-hot labels for left group
+            left = np.cumsum(onehot[order], axis=0)[:-1] # count of one-hot labels for left group
             right = total - left # count of one-hot labels for right group
             entropy_left = self.entropy(left / n_left) # entropy of left group
             entropy_right = self.entropy(right / n_right) # entropy of right group
-            entropy = (n_left / n) * entropy_left + (n_right / n) * entropy_right
+            entropy = (n_left[:, 0] / n) * entropy_left + (n_right[:, 0] / n) * entropy_right
             entropy[xs[:-1] == xs[1:]] = np.inf # can't split between equal values
             i = entropy.argmin() # index of best split
             if entropy[i] < best_entropy:
@@ -79,10 +83,10 @@ class DecisionTree:
         majority = np.bincount(y, minlength=self.n_classes).argmax() # majority class of current node
         if depth >= self.max_depth or len(y) < self.min_samples_split or len(np.unique(y)) == 1:
             return majority # leaf node
-        feature, threshold = self.best_split(X, y)
+        feature, threshold, _ = self.best_split(X, y)
         if feature is None:
             return majority # leaf node
-        go_left = x[:, feature] <= threshold
+        go_left = X[:, feature] <= threshold
         return {
             "feature": feature,
             "threshold": threshold,
@@ -90,10 +94,10 @@ class DecisionTree:
             "right": self.grow(X[~go_left], y[~go_left], depth + 1)
         }
 
-    def predict(self, X):
+    def _predict(self, x):
         node = self.tree
         while isinstance(node, dict): # while not a leaf node
-            node = node["left"] if X[node["feature"]] <= node["threshold"] else node["right"]
+            node = node["left"] if x[node["feature"]] <= node["threshold"] else node["right"]
         return node # return majority class of leaf node
 
     def predict(self, X):
@@ -106,7 +110,7 @@ class DecisionTree:
             return 0
         return 1 + max(self.depth(node["left"]), self.depth(node["right"]))
 
-# ================= 3. EVALUATION =================
+# EVALUATION
 def confusion_matrix(y_true, y_pred, n):
     cm = np.zeros((n, n), dtype=int) # row = true activity, col = predicted
     np.add.at(cm, (y_true, y_pred), 1)
@@ -121,7 +125,7 @@ def metrics(cm):
     accuracy = tp.sum() / cm.sum() # accuracy = (tp + tn) / (tp + tn + fp + fn)
     return accuracy, precision, recall, f1
 
-# ================= 4. TRAIN + PREDICTION =================
+# TRAIN + PREDICTION
 t0 = time.time()
 tree = DecisionTree(max_depth=args.max_depth, min_samples_split=args.min_samples_split).fit(X_train, y_train, n_classes)
 train_time = time.time() - t0
@@ -133,23 +137,22 @@ test_time = time.time() - t1
 cm = confusion_matrix(y_test, y_pred, n_classes)
 accuracy, precision, recall, f1 = metrics(cm)
 
-# ================= 5. REPORT =================
+# REPORT
 lines = [
-    f"Decision Tree results (max depth = {args.max_depth}, min samples split = {args.min_samples_split}), entropy)",
+    f"Decision Tree results (max depth = {args.max_depth}, min samples split = {args.min_samples_split}, entropy)",
     f"Train samples: {len(X_train)} | Test samples: {len(X_test)} | Actual depth: {tree.depth()}",
-    f"Training time: {train_time:.2f}s | Prediction time: {pred_time:.2f}s",
-    ""
+    f"Training time: {train_time:.2f}s | Prediction time: {test_time:.2f}s",
+    "",
     f"Accuracy: {accuracy:.4f}",
     f"Macro precision: {precision.mean():.4f}",
     f"Macro recall: {recall.mean():.4f}",
     f"Macro F1: {f1.mean():.4f}",
-    ""
+    "",
     f"{'Activity':<20} {'Precision':<10} {'Recall':<10} {'F1':<10}{'Support':<10}",
 ]
 for i, name in enumerate(activity_names):
     lines.append(f"{name:<20} {precision[i]:<10.3f} {recall[i]:<10.3f} {f1[i]:<10.3f}{cm[i].sum():<10}")
 
-# most common mistakes
 off = cm.copy()
 np.fill_diagonal(off, 0)
 lines += ["", "Most common mistakes (true -> predicted):"]
@@ -159,3 +162,9 @@ for idx in np.argsort(off, axis=None)[::-1][:5]:
     if count > 0:
         lines.append(f"{activity_names[true]} -> {activity_names[pred]}: {count}")
 
+
+report = "\n".join(lines)
+print("\n" + report)
+with open(os.path.join(HERE, "decision_tree_results.txt"), "w") as f:
+    f.write(report + "\n")
+print("\nSaved -> decision_tree_results.txt")

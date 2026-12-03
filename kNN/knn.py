@@ -8,17 +8,20 @@ Run:    python knn.py            (default k = 5)
 Output: knn_results.txt, knn_confusion_matrix.png
 """
 import argparse
+import os
 import time
 
 import numpy as np
 
+HERE = os.path.dirname(os.path.abspath(__file__))  # folder this script is in
+
 p = argparse.ArgumentParser()
 p.add_argument("--k", type=int, default=5, help="number of neighbors")
-p.add_argument("--data", default="pamap2_prepped.npz")
+p.add_argument("--data", default=os.path.join(HERE, "..", "PAMAP2 Data", "pamap2_prepped.npz"))
 args = p.parse_args()
 
 
-# ================= 1. LOAD THE PREPPED DATA =================
+# LOAD THE PREPPED DATA
 d = np.load(args.data, allow_pickle=True)
 X_train, X_test = d["X_train"], d["X_test"]
 y_train, y_test = d["y_train"], d["y_test"]
@@ -27,7 +30,7 @@ n_classes = len(activity_names)
 print(f"Train: {X_train.shape} | Test: {X_test.shape} | Classes: {n_classes} | k = {args.k}")
 
 
-# ================= 2. THE KNN CLASSIFIER =================
+# THE KNN CLASSIFIER
 class KNN:
     """
     KNN has no real "training": it memorizes the training data.
@@ -73,7 +76,7 @@ class KNN:
             labels = labels[:-1]
 
 
-# ================= 3. EVALUATION METRICS =================
+# EVALUATION METRICS
 def confusion_matrix(y_true, y_pred, n):
     cm = np.zeros((n, n), dtype=int)            # rows = true activity, cols = predicted
     np.add.at(cm, (y_true, y_pred), 1)
@@ -90,7 +93,7 @@ def metrics(cm):
     return accuracy, precision, recall, f1
 
 
-# ================= 4. TRAIN + PREDICT =================
+# TRAIN + PREDICT
 knn = KNN(k=args.k).fit(X_train, y_train)
 t0 = time.time()
 y_pred = knn.predict(X_test)
@@ -99,7 +102,7 @@ pred_time = time.time() - t0
 cm = confusion_matrix(y_test, y_pred, n_classes)
 accuracy, precision, recall, f1 = metrics(cm)
 
-# ================= 5. REPORT =================
+# REPORT
 lines = [
     f"KNN results (k = {args.k}, Euclidean distance, majority vote)",
     f"Train samples: {len(X_train)} | Test samples: {len(X_test)} | Prediction time: {pred_time:.2f}s",
@@ -134,10 +137,10 @@ except ImportError:
 
 report = "\n".join(lines)
 print("\n" + report)
-with open("knn_results.txt", "w") as f:
+with open(os.path.join(HERE, "knn_results.txt"), "w") as f:
     f.write(report + "\n")
 
-# ================= 6. CONFUSION MATRIX PLOT =================
+# CONFUSION MATRIX PLOT
 try:
     import matplotlib
     matplotlib.use("Agg")
@@ -157,7 +160,7 @@ try:
     ax.set_title(f"KNN confusion matrix (k = {args.k}, accuracy = {accuracy:.3f})")
     fig.colorbar(im, ax=ax)
     fig.tight_layout()
-    fig.savefig("knn_confusion_matrix.png", dpi=150)
+    fig.savefig(os.path.join(HERE, "knn_confusion_matrix.png"), dpi=150)
     print("\nSaved -> knn_results.txt and knn_confusion_matrix.png")
 except ImportError:
     print("\nSaved -> knn_results.txt (install matplotlib for the confusion matrix plot)")

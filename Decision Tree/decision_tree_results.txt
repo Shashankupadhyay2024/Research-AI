@@ -1,0 +1,29 @@
+Decision Tree results (max depth = 10, min samples split = 5, entropy)
+Train samples: 5050 | Test samples: 2491 | Actual depth: 10
+Training time: 0.93s | Prediction time: 0.00s
+
+Accuracy: 0.9109
+Macro precision: 0.9067
+Macro recall: 0.9054
+Macro F1: 0.9055
+
+Activity             Precision  Recall     F1        Support   
+lying                0.972      0.964      0.968     248       
+sitting              0.932      0.924      0.928     237       
+standing             0.868      0.914      0.890     244       
+walking              0.953      0.928      0.941     307       
+running              0.879      0.921      0.899     126       
+cycling              0.933      0.925      0.929     212       
+nordic_walking       0.935      0.950      0.943     242       
+ascending_stairs     0.860      0.791      0.824     148       
+descending_stairs    0.796      0.886      0.839     132       
+vacuum_cleaning      0.872      0.849      0.860     225       
+ironing              0.915      0.909      0.912     307       
+rope_jumping         0.966      0.905      0.934     63        
+
+Most common mistakes (true -> predicted):
+ironing -> standing: 16
+ascending_stairs -> descending_stairs: 12
+standing -> ironing: 11
+vacuum_cleaning -> ironing: 9
+walking -> ascending_stairs: 9

@@ -8,6 +8,8 @@ import argparse, glob, os
 import numpy as np
 import pandas as pd
 
+HERE = os.path.dirname(os.path.abspath(__file__))  # folder this script is in
+
 ACTIVITIES = {
     1: "lying", 2: "sitting", 3: "standing", 4: "walking", 5: "running",
     6: "cycling", 7: "nordic_walking", 9: "watching_TV", 10: "computer_work",
@@ -22,7 +24,7 @@ COLUMNS = ["timestamp", "activity_id", "heart_rate"] + [
     f"{loc}_{f}" for loc in ("hand", "chest", "ankle") for f in IMU_FIELDS]
 
 p = argparse.ArgumentParser()
-p.add_argument("--data-dir", default="PAMAP2_Dataset")
+p.add_argument("--data-dir", default=os.path.join(HERE, "..", "pamap2", "PAMAP2_Dataset"))
 p.add_argument("--window", type=int, default=256)
 p.add_argument("--test-size", type=float, default=0.2)
 p.add_argument("--split", choices=["random", "subject"], default="random")
@@ -30,7 +32,6 @@ p.add_argument("--test-subjects", nargs="*", type=int, default=[105, 106])
 p.add_argument("--seed", type=int, default=42)
 args = p.parse_args()
 
-# 1. LOAD
 files = sorted(glob.glob(os.path.join(args.data_dir, "Protocol", "subject*.dat")))
 if not files:
     raise SystemExit(f"No subject*.dat files found in {args.data_dir}/Protocol")
@@ -43,8 +44,7 @@ for f in files:
 df = pd.concat(frames, ignore_index=True)
 print(f"Raw data: {df.shape[0]:,} rows x {df.shape[1]} columns")
 
-# 2. REMOVE IRRELEVANT MEASUREMENTS
-# activity 0 = transient (README says discard); orientation = invalid; acc6 saturates
+# Remove Irrelevent Measurements
 before = len(df)
 df = df[df["activity_id"] != 0]
 print(f"Removed {before - len(df):,} transient rows (activity 0)")
@@ -52,7 +52,7 @@ drop_cols = [c for c in df.columns if "orient" in c or "acc6" in c]
 df = df.drop(columns=drop_cols)
 print(f"Removed {len(drop_cols)} irrelevant columns (orientation + acc6)")
 
-# 3. HANDLE MISSING VALUES
+# Missing Values
 print("Missing values before cleaning:")
 print(df.isna().sum()[df.isna().sum() > 0].to_string())
 df = df.sort_values(["subject", "timestamp"])
@@ -65,7 +65,6 @@ before = len(df)
 df = df.dropna()
 print(f"Dropped {before - len(df):,} rows with long sensor dropouts. NaNs left: {df.isna().sum().sum()}")
 
-# 4. EXTRACT FEATURES + LABELS (2.56 s windows -> mean/std/min/max per sensor)
 seg_id = ((df["activity_id"] != df["activity_id"].shift())
           | (df["subject"] != df["subject"].shift())
           | (df["timestamp"].diff() > 1.0)).cumsum()
@@ -78,7 +77,7 @@ meta = g.agg(activity_id=("activity_id", "first"), subject=("subject", "first"),
 table = pd.concat([meta, feats], axis=1)
 table = table[table["n"] == args.window].drop(columns="n").reset_index(drop=True)
 table["activity"] = table["activity_id"].map(ACTIVITIES)
-table.to_csv("pamap2_features.csv", index=False)
+table.to_csv(os.path.join(HERE, "pamap2_features.csv"), index=False)
 
 feature_names = [c for c in table.columns if c not in ("activity_id", "subject", "activity")]
 X = table[feature_names].to_numpy(dtype=np.float64)
@@ -89,7 +88,7 @@ print(f"\nFeature table: {X.shape[0]:,} windows x {X.shape[1]} features")
 print("Windows per activity:")
 print(table["activity"].value_counts().to_string())
 
-# 5. TRAIN / TEST SPLIT
+# Train and Test
 rng = np.random.default_rng(args.seed)
 if args.split == "subject":
     test_mask = np.isin(subjects, args.test_subjects)
@@ -107,7 +106,7 @@ mu, sd = X_train.mean(axis=0), X_train.std(axis=0)
 sd[sd == 0] = 1
 X_train, X_test = (X_train - mu) / sd, (X_test - mu) / sd
 
-np.savez("pamap2_prepped.npz", X_train=X_train, X_test=X_test, y_train=y_train, y_test=y_test,
+np.savez(os.path.join(HERE, "pamap2_prepped.npz"), X_train=X_train, X_test=X_test, y_train=y_train, y_test=y_test,
          feature_names=np.array(feature_names), activity_names=activity_names,
          train_subjects=subjects[train_idx], test_subjects=subjects[test_idx])
 print(f"\nSplit: {args.split} | Train: {X_train.shape} | Test: {X_test.shape}")
