@@ -168,3 +168,70 @@ print("\n" + report)
 with open(os.path.join(HERE, "decision_tree_results.txt"), "w") as f:
     f.write(report + "\n")
 print("\nSaved -> decision_tree_results.txt")
+
+# CHARTS: CONFUSION MATRIX + TOP OF THE TREE
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    # 1) confusion matrix, same layout as KNN's so the two can be compared side by side
+    fig, ax = plt.subplots(figsize=(10, 8))
+    im = ax.imshow(cm, cmap="Blues")
+    ax.set_xticks(range(n_classes), activity_names, rotation=45, ha="right")
+    ax.set_yticks(range(n_classes), activity_names)
+    for i in range(n_classes):
+        for j in range(n_classes):
+            if cm[i, j]:
+                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=8,
+                        color="white" if cm[i, j] > cm.max() / 2 else "black")
+    ax.set_xlabel("Predicted activity")
+    ax.set_ylabel("True activity")
+    ax.set_title(f"Decision Tree confusion matrix (max depth = {args.max_depth}, accuracy = {accuracy:.3f})")
+    fig.colorbar(im, ax=ax)
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "decision_tree_confusion_matrix.png"), dpi=150)
+    plt.close(fig)
+
+    # 2) the first 3 levels of questions the tree learned
+    feature_names = d["feature_names"]
+    SHOW = 3
+    fig, ax = plt.subplots(figsize=(18, 7))
+    ax.set_axis_off()
+
+    def leaves(node, depth):  # how many boxes wide this part of the drawing is
+        if not isinstance(node, dict) or depth == SHOW:
+            return 1
+        return leaves(node["left"], depth + 1) + leaves(node["right"], depth + 1)
+
+    def draw(node, depth, x0, x1):
+        x, y = (x0 + x1) / 2, -depth
+        if not isinstance(node, dict):
+            text, fill = f"{activity_names[node]}", "#fde3d2"
+        elif depth == SHOW:
+            text, fill = "more questions…", "#f2f2f2"
+        else:
+            text, fill = f"{feature_names[node['feature']]}\n<= {node['threshold']:.2f}?", "#dbe9fb"
+        ax.text(x, y, text, ha="center", va="center", fontsize=9,
+                bbox=dict(boxstyle="round,pad=0.4", fc=fill, ec="#666666", lw=0.8))
+        if isinstance(node, dict) and depth < SHOW:
+            nl = leaves(node["left"], depth + 1)
+            nr = leaves(node["right"], depth + 1)
+            mid = x0 + (x1 - x0) * nl / (nl + nr)
+            for child, a, b, word in ((node["left"], x0, mid, "yes"), (node["right"], mid, x1, "no")):
+                cx = (a + b) / 2
+                ax.plot([x, cx], [y - 0.15, -depth - 1 + 0.15], color="#999999", lw=1, zorder=0)
+                ax.text((x + cx) / 2, y - 0.5, word, ha="center", va="center", fontsize=8, color="#666666",
+                        bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
+                draw(child, depth + 1, a, b)
+
+    draw(tree.tree, 0, 0, leaves(tree.tree, 0))
+    ax.set_xlim(-0.2, leaves(tree.tree, 0) + 0.2)
+    ax.set_ylim(-SHOW - 0.5, 0.5)
+    ax.set_title("First 3 levels of questions the Decision Tree learned (values are standardized)", fontsize=12)
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "decision_tree_top_levels.png"), dpi=150)
+    plt.close(fig)
+    print("Saved -> decision_tree_confusion_matrix.png and decision_tree_top_levels.png")
+except ImportError:
+    print("Install matplotlib to also save the charts")

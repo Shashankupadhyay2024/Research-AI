@@ -1,0 +1,13 @@
+group,n_features,knn_accuracy,knn_f1,tree_accuracy,tree_f1
+All 124 features,124,0.9534,0.9502,0.9109,0.9055
+Hand sensor only,40,0.8916,0.8852,0.8382,0.821
+Chest sensor only,40,0.9105,0.9099,0.8904,0.8834
+Ankle sensor only,40,0.9169,0.9196,0.8683,0.86
+Heart rate only,4,0.3119,0.3133,0.3854,0.3726
+Accelerometers only,36,0.9305,0.9288,0.8828,0.8773
+Gyroscopes only,36,0.7595,0.7751,0.7358,0.7557
+Magnetometers only,36,0.9097,0.898,0.7864,0.7616
+Temperature only,12,0.8792,0.869,0.9494,0.937
+Everything except heart rate,120,0.9534,0.9509,0.9177,0.9119
+Averages only (mean),31,0.9422,0.9398,0.9197,0.9123
+"Average + spread (mean, std)",62,0.941,0.9377,0.9221,0.9141

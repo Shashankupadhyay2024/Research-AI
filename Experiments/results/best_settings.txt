@@ -1,0 +1,4 @@
+Best k (by validation F1): 1
+Best tree (by validation F1): max_depth = 10, min_samples_split = 5
+KNN (k = 1): test accuracy 0.9534, test macro F1 0.9502
+Decision Tree (max depth = 10, min split = 5): test accuracy 0.9109, test macro F1 0.9055
